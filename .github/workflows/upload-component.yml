@@ -17,4 +17,4 @@ jobs:
       - uses: espressif/upload-components-ci-action@v2
         with:
           components: "usb_host_uac2: ."
-          namespace: "FenFuTao"
+          namespace: "fenfutao"
