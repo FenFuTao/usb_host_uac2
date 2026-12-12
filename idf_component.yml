@@ -1,5 +1,5 @@
 ## IDF Component Manager Manifest File
-version: "1.0.0"
+version: "1.0.1"
 description: USB Audio Class 2.0 (and 1.0) host driver for the ESP32-S31 USB-OTG peripheral
 url: https://github.com/FenFuTao/usb_host_uac2
 documentation: https://github.com/FenFuTao/usb_host_uac2#readme
