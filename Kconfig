@@ -1,0 +1,127 @@
+menu "USB Host UAC 2.0"
+
+    config UAC2_DISABLE_UAC1
+        bool "Disable UAC 1.0 device support"
+        default n
+        help
+            A UAC 1.0 device is described with a different descriptor layout and
+            keeps its sampling rate on the streaming endpoint instead of in a
+            Clock Source entity, so supporting it needs a second parser.
+
+            Leave this disabled to drive UAC 1.0 devices as well. Enabling it
+            removes the 1.0 parser from the image, which makes a 1.0 device
+            report UAC2_UNSUPPORTED_NOT_UAC2 instead of being driven.
+
+    config UAC2_MAX_STREAMS
+        int "Maximum number of AudioStreaming interfaces per device"
+        range 1 8
+        default 4
+        help
+            Number of AudioStreaming interfaces of one physical device that the driver
+            keeps a model of. A headset with a playback and a capture stream needs 2.
+            Only the descriptor model is affected, not the number of open streams.
+
+    config UAC2_MAX_ALTS
+        int "Maximum number of alternate settings per AudioStreaming interface"
+        range 1 12
+        default 6
+        help
+            Number of alternate settings of one AudioStreaming interface that the driver
+            stores. Devices that offer many bandwidth levels are truncated; the driver
+            still works with the settings it kept.
+
+    config UAC2_MAX_ENTITIES
+        int "Maximum number of AudioControl entities per device"
+        range 4 48
+        default 24
+        help
+            Number of Clock Sources, Units and Terminals of the AudioControl interface
+            that are stored. This directly scales the per device RAM usage.
+
+    config UAC2_MAX_RATE_RANGES
+        int "Maximum number of sampling frequency sub-ranges per clock source"
+        range 1 16
+        default 8
+        help
+            Number of RANGE sub-ranges kept per Clock Source. Each sub-range costs
+            12 bytes of static storage plus 12 bytes in the control transfer buffer.
+            Devices that report more sub-ranges are truncated and report this through
+            uac2_clock_info_t::ranges_truncated.
+
+    config UAC2_NUM_URBS
+        int "Default number of isochronous transfers kept in flight"
+        range 2 8
+        default 4
+        help
+            Number of isochronous transfers queued to the USB Host library. More
+            transfers tolerate more scheduling jitter but every one of them owns a
+            DMA capable buffer. Together with the service periods per transfer they
+            decide how long the application may stall before the bus runs dry, see
+            UAC2_BUFFER_MS.
+
+    config UAC2_BUFFER_MS
+        int "Target isochronous buffering time in milliseconds"
+        range 1 50
+        default 5
+        help
+            How much audio the driver keeps committed to the bus, expressed as time
+            rather than as a packet count. The number of service periods per transfer
+            is derived from this and from the endpoint's service period rate, so a
+            high speed endpoint with 8000 periods per second and a full speed one with
+            1000 periods per second end up with the same latency.
+
+            This matters because the application round trip decides the real rate of
+            a stream: a transfer only returns to the bus when the application commits
+            it (TX) or releases it (RX). A stall longer than this target costs service
+            periods, and a lost service period is silent - the controller reports an
+            empty period as a completed transfer with zero bytes.
+
+    config UAC2_PACKETS_PER_URB
+        int "Service periods per isochronous transfer (0 derives it from UAC2_BUFFER_MS)"
+        range 0 61
+        default 0
+        help
+            Number of (micro)frames covered by one transfer. Zero derives the value
+            from UAC2_BUFFER_MS, which is what keeps the latency constant across bus
+            speeds. The DWC host controller has a periodic descriptor list of 64
+            slots, 3 of which are reserved for scheduling margin, so 61 is the
+            hardware limit. The controller builds one descriptor per packet and
+            interval, so the effective limit is 61 divided by 2^(bInterval - 1) of
+            the endpoint; the driver applies it whatever is configured here.
+
+    config UAC2_CTRL_TIMEOUT_MS
+        int "Timeout of one class specific control request (ms)"
+        range 50 5000
+        default 500
+        help
+            Maximum time a synchronous class specific request may take before the
+            driver gives up and resets the control endpoint.
+
+    config UAC2_CTRL_RECOVER_WAIT_MS
+        int "Wait for an unanswered control request to be retired (ms)"
+        range 0 10000
+        default 1000
+        help
+            A device that does not answer a class request leaves the default endpoint
+            blocked, because the USB Host library cannot abort a transfer on it. This
+            is how long the next request waits for the library to retire that
+            transfer before the control channel is reported as blocked. Zero makes
+            the driver give up immediately.
+
+    config UAC2_CTRL_RETRIES
+        int "Retries for control requests that fail right after a bus event"
+        range 1 10
+        default 3
+        help
+            A number of devices NAK or STALL a control request directly after a reset,
+            resume or alternate setting change. This is the number of attempts made
+            before the request is reported as failed.
+
+    config UAC2_PRINTF_DEVICE_ON_CONNECT
+        bool "Print the device model and its formats when a device is attached"
+        default y
+        help
+            Calls uac2_host_printf_device_info() automatically from the driver event
+            callback. Disable to save code size and log bandwidth.
+
+endmenu # "USB Host UAC 2.0"
