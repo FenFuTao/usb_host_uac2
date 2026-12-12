@@ -4,6 +4,11 @@
 > an **AI coding agent**, working under human direction. What was verified, and what
 > was not, is stated in [How this was built](#how-this-was-built).
 
+> **Tested on the ESP32-S31 only.** The driver has been built and exercised on
+> real hardware with an ESP32-S31, and on the host PC. **No other target has
+> been tested**, and the component manifest declares no other target. A port to
+> another chip is untested work, not a configuration change.
+
 A USB Audio Class **host** driver for the ESP32-S31 dedicated USB-OTG port,
 running on the ESP-IDF `usb_host` stack.
 
@@ -36,7 +41,8 @@ rather than assumed, and this is what was verified:
   descriptor checks, 112 UAC 1.0 descriptor checks, 1205 pacing checks, 101
   control request checks and 99 device report checks;
 * **two target builds on ESP-IDF v6.1.1 for the ESP32-S31**, with no compiler
-  warning;
+  warning. The ESP32-S31 is the only target that has been built or tested at
+  all;
 * **board sessions on an ESP32-S31 with a UAC 2.0 device**: the audit firmware
   calls every public function of the header and checks the volume path against
   the device (12 checks, 11 passed, 0 failed, 1 skipped - the skipped one is a
@@ -886,11 +892,17 @@ warnings. Two configurations are verified on ESP-IDF v6.1.1 for the ESP32-S31:
 the default one, with the UAC 1.0 support, and one with
 `CONFIG_UAC2_DISABLE_UAC1=y`, which drops the 1.0 parser from the image.
 
+The ESP32-S31 is the only target that is built and tested. Nothing in this
+repository has been compiled for another chip, so no other target can be
+claimed to work.
+
 ### On hardware
 
 The board sessions were run on an ESP32-S31 with a UAC 2.0 device attached to
 the OTG port, playing a test loop that is generated at build time and stored in
-the flash (or a generated 440 Hz tone when the partition is missing).
+the flash (or a generated 440 Hz tone when the partition is missing). Every
+board session of this component ran on an **ESP32-S31**; no other chip has
+been tested with it.
 `uac2_stream_get_stats()` reports the counter set that identifies the classic
 failure modes:
 
